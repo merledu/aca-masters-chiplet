@@ -1,0 +1,31 @@
+[*]
+[*] GTKWave Analyzer v3.3.126 (w)1999-2026 BSI
+[*] Sun Dec 13 13:07:47 2026
+[*]
+[dumpfile] "/home/ammar/Documents/aca-masters-chiplet/lab_phy_crc/tb_link.vcd"
+[dumpfile_mtime] "Sun Dec 13 12:58:14 2026"
+[dumpfile_size] 20543
+[savefile] "/home/ammar/Documents/aca-masters-chiplet/lab_phy_crc/sim.gtkw"
+[timestart] 0
+[size] 1213 721
+[pos] -27 -24
+*-17.417742 30000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[treeopen] tb_link.
+[sst_width] 278
+[signals_width] 142
+[sst_expanded] 1
+[sst_vpaned_height] 199
+@28
+tb_link.clk
+tb_link.t_send
+tb_link.t_ready
+@22
+tb_link.tx_lanes[15:0]
+tb_link.rx_lanes[15:0]
+@28
+tb_link.lane_valid
+tb_link.r_valid
+@29
+tb_link.r_crc_ok
+[pattern_trace] 1
+[pattern_trace] 0
