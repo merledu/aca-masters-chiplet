@@ -72,6 +72,8 @@ module tb_phy;
     end
 
     initial begin
+        $dumpfile("waveform.vcd");
+        $dumpvars(0,tb_phy);
         // Packet 0: a recognisable test pattern
         expected[0] = 112'h0123456789ABCDEFFEDCBA987654;
         // Packet 1: laid out like the lecture's example packet
