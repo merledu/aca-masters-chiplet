@@ -6,10 +6,11 @@
 //   iverilog -g2005 -o tb_phy tb_phy.v phy_tx.v phy_rx.v && vvp tb_phy
 // or with Verilator (--binary --timing).
 // ============================================================================
+
 `timescale 1ns/1ps
 module tb_phy;
 
-    localparam LANES = 16;
+    localparam LANES = 32;
     localparam PKT_W = 112;
 
     reg clk = 1'b0;
@@ -74,6 +75,7 @@ module tb_phy;
     initial begin
         $dumpfile("waveform.vcd");
         $dumpvars(0,tb_phy);
+        
         // Packet 0: a recognisable test pattern
         expected[0] = 112'h0123456789ABCDEFFEDCBA987654;
         // Packet 1: laid out like the lecture's example packet

@@ -17,7 +17,7 @@
 //   * No deskew training, no DDR (one beat per clock edge only).
 // ============================================================================
 module phy_tx #(
-    parameter LANES = 16,               // number of data wires
+    parameter LANES = 32,               // number of data wires
     parameter PKT_W = 112,              // packet width in bits
     parameter BEATS = PKT_W / LANES     // clock cycles per packet (must divide exactly)
 )(

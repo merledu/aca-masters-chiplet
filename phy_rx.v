@@ -18,7 +18,7 @@
 //     domains, normally through an asynchronous FIFO.
 // ============================================================================
 module phy_rx #(
-    parameter LANES = 16,
+    parameter LANES = 32,
     parameter PKT_W = 112,
     parameter BEATS = PKT_W / LANES
 )(
