@@ -1,0 +1,576 @@
+From 85b784d82c87071e8c651c2e87fac26bb0b976fd Mon Sep 17 00:00:00 2001
+From: Ali Ahmed <aliahmed.cs310@gmail.com>
+Date: Tue, 15 Dec 2026 17:42:02 +0500
+Subject: [PATCH] Complete PHY/CRC lab implementation and Part F verification
+
+---
+ Lab_PHY_CRC_starter/Makefile     |  14 ++++
+ Lab_PHY_CRC_starter/crc8.v       |  42 +++++++++++
+ Lab_PHY_CRC_starter/link_rx.v    |  56 ++++++++++++++
+ Lab_PHY_CRC_starter/link_tx.v    |  61 +++++++++++++++
+ Lab_PHY_CRC_starter/phy_rx.v     |  67 +++++++++++++++++
+ Lab_PHY_CRC_starter/phy_tx.v     |  74 +++++++++++++++++++
+ Lab_PHY_CRC_starter/tb_crc8.v    |  40 ++++++++++
+ Lab_PHY_CRC_starter/tb_link.v    | 123 +++++++++++++++++++++++++++++++
+ Lab_PHY_CRC_starter/test_crc.sh  |   4 +
+ Lab_PHY_CRC_starter/test_link.sh |   4 +
+ 10 files changed, 485 insertions(+)
+ create mode 100755 Lab_PHY_CRC_starter/Makefile
+ create mode 100755 Lab_PHY_CRC_starter/crc8.v
+ create mode 100755 Lab_PHY_CRC_starter/link_rx.v
+ create mode 100755 Lab_PHY_CRC_starter/link_tx.v
+ create mode 100755 Lab_PHY_CRC_starter/phy_rx.v
+ create mode 100755 Lab_PHY_CRC_starter/phy_tx.v
+ create mode 100755 Lab_PHY_CRC_starter/tb_crc8.v
+ create mode 100755 Lab_PHY_CRC_starter/tb_link.v
+ create mode 100755 Lab_PHY_CRC_starter/test_crc.sh
+ create mode 100755 Lab_PHY_CRC_starter/test_link.sh
+
+diff --git a/Lab_PHY_CRC_starter/Makefile b/Lab_PHY_CRC_starter/Makefile
+new file mode 100755
+index 0000000..acffff2
+--- /dev/null
++++ b/Lab_PHY_CRC_starter/Makefile
+@@ -0,0 +1,14 @@
++# Lab: PHY + CRC.   Type "make crc", then "make link".
++SIM = iverilog -g2005 -Wall
++
++crc:
++	$(SIM) -o tb_crc8 tb_crc8.v crc8.v && vvp tb_crc8
++
++link:
++	$(SIM) -o tb_link tb_link.v link_tx.v link_rx.v crc8.v phy_tx.v phy_rx.v && vvp tb_link
++
++wave: link
++	gtkwave tb_link.vcd &
++
++clean:
++	rm -f tb_crc8 tb_link *.vcd *.fst
+diff --git a/Lab_PHY_CRC_starter/crc8.v b/Lab_PHY_CRC_starter/crc8.v
+new file mode 100755
+index 0000000..0733cba
+--- /dev/null
++++ b/Lab_PHY_CRC_starter/crc8.v
+@@ -0,0 +1,42 @@
++// ============================================================================
++// crc8.v  --  CRC-8 calculator (combinational)
++//
++// Generator polynomial: x^8 + x^2 + x + 1   (written as 8'h07, the x^8 bit is implied)
++// Start value: 8'h00.  Data is processed MOST significant bit first.
++//
++// This is the same long division by XOR you did on paper, one bit at a time:
++//   for every data bit, from the top bit down:
++//     feedback = (top bit of crc) XOR (data bit)
++//     shift crc left by one
++//     if feedback is 1, XOR crc with the generator 8'h07
++//
++// Known answers (use them to test):  data = 0 -> 8'h00,  data = 1 -> 8'h07
++// ============================================================================
++module crc8 #(
++    parameter W = 104                   // number of data bits
++)(
++    input  wire [W-1:0] data,
++    output reg  [7:0]   crc
++);
++
++    integer i;
++    reg     fb;                         // feedback bit
++
++    always @* begin
++        crc = 8'h00;                    // start value
++        for (i = W-1; i >= 0; i = i - 1) begin
++            // ===================== TODO 1 (3 steps) =====================
++            // 1. fb  = (top bit of crc) XOR (data bit number i)
++            // 2. crc = crc shifted left by one, with a 0 coming in at the bottom
++            //          hint: use concatenation {crc[6:0], 1'b0}
++            // 3. if fb is 1, XOR crc with the generator 8'h07
++            // ============================================================
++            fb = crc[7] ^ data[i];                  // <-- replace these placeholder lines
++            crc = {crc[6:0], 1'b0};
++            if (fb) begin
++                crc = crc ^ 8'h07;
++            end
++        end
++    end
++
++endmodule
+diff --git a/Lab_PHY_CRC_starter/link_rx.v b/Lab_PHY_CRC_starter/link_rx.v
+new file mode 100755
+index 0000000..2d5f055
+--- /dev/null
++++ b/Lab_PHY_CRC_starter/link_rx.v
+@@ -0,0 +1,56 @@
++// ============================================================================
++// link_rx.v  --  Receive side of the link: rebuild the packet, check its CRC
++//
++// phy_rx collects the beats into a 112-bit packet. This block recomputes the
++// CRC over the received payload (bits 111..8) and compares it with the CRC
++// that arrived (bits 7..0). Equal -> crc_ok = 1. Different -> the packet was
++// damaged on the way (later in the project: drop it and send a NAK).
++// ============================================================================
++module link_rx #(
++    parameter LANES = 16
++)(
++    input  wire             fwd_clk,
++    input  wire             rst_n,
++
++    // ---- from the wires between the chips ----
++    input  wire [LANES-1:0] lane_data,
++    input  wire             lane_valid,
++
++    // ---- to the user (later: to the bridge) ----
++    output wire [3:0]       pkt_type,
++    output wire [3:0]       seq,
++    output wire [31:0]      addr,
++    output wire [63:0]      data,
++    output wire             pkt_valid,  // 1-cycle pulse: a packet arrived
++    output wire             crc_ok      // 1 = CRC matches, packet is good
++);
++
++    wire [111:0] packet;
++    wire [7:0]   crc_calc;
++
++    // Step 1: collect the beats with the PHY
++    phy_rx #(.LANES(LANES), .PKT_W(112)) u_phy (
++        .fwd_clk    (fwd_clk),
++        .rst_n      (rst_n),
++        .lane_data  (lane_data),
++        .lane_valid (lane_valid),
++        .pkt_data   (packet),
++        .pkt_valid  (pkt_valid)
++    );
++
++    // Step 2: recompute the CRC over the received payload
++    crc8 #(.W(104)) u_crc (
++        .data (packet[111:8]),                 // TODO 4: give it the received payload (which bits of packet?)
++        .crc  (crc_calc)
++    );
++
++    // Step 3: compare with the CRC that arrived
++    // TODO 5: crc_ok is 1 when crc_calc equals the CRC that arrived (which bits?)
++    assign crc_ok = (crc_calc == packet[7:0]);               // <-- replace
++
++    // Step 4: split the payload back into its fields
++    // TODO 6: split the payload back into pkt_type, seq, addr, data
++    //         hint: a concatenation can be on the LEFT side of assign too
++    assign {pkt_type, seq, addr, data} = packet[111:8];   // <-- replace
++
++endmodule
+diff --git a/Lab_PHY_CRC_starter/link_tx.v b/Lab_PHY_CRC_starter/link_tx.v
+new file mode 100755
+index 0000000..07e590c
+--- /dev/null
++++ b/Lab_PHY_CRC_starter/link_tx.v
+@@ -0,0 +1,61 @@
++// ============================================================================
++// link_tx.v  --  Transmit side of the link: build the packet, add CRC, send
++//
++// Packet (112 bits), highest bits first:
++//   type (4) | seq (4) | address (32) | data (64) | crc (8)
++//   \___________________ payload: 104 bits _____/
++//
++// The CRC is computed over the 104-bit payload and placed in the lowest 8 bits.
++// The packet then goes to phy_tx, which sends it as 112 / LANES beats.
++// ============================================================================
++module link_tx #(
++    parameter LANES = 16
++)(
++    input  wire             clk,
++    input  wire             rst_n,
++
++    // ---- from the user (later: from the bridge) ----
++    input  wire [3:0]       pkt_type,   // e.g. 1 = READ, 2 = WRITE
++    input  wire [3:0]       seq,        // sequence number
++    input  wire [31:0]      addr,
++    input  wire [63:0]      data,
++    input  wire             send,       // 1 = please send this packet
++    output wire             ready,      // 1 = link can take a packet now
++
++    // ---- to the wires between the chips ----
++    output wire [LANES-1:0] lane_data,
++    output wire             lane_valid,
++    output wire             fwd_clk
++);
++
++    wire [103:0] payload;
++    wire [7:0]   crc;
++    wire [111:0] packet;
++
++    // Step 1: join the fields into the payload
++    // TODO 2: join pkt_type, seq, addr and data (in that order) with { , , , }
++    assign payload = {pkt_type, seq, addr, data};            // <-- replace
++
++    // Step 2: compute the CRC of the payload
++    crc8 #(.W(104)) u_crc (
++        .data (payload),
++        .crc  (crc)
++    );
++
++    // Step 3: the packet is the payload followed by its CRC
++    // TODO 3: the packet is the payload followed by the crc (crc in the lowest 8 bits)
++    assign packet = {payload, crc};             // <-- replace
++
++    // Step 4: send it with the PHY
++    phy_tx #(.LANES(LANES), .PKT_W(112)) u_phy (
++        .clk        (clk),
++        .rst_n      (rst_n),
++        .pkt_data   (packet),
++        .pkt_valid  (send),
++        .pkt_ready  (ready),
++        .lane_data  (lane_data),
++        .lane_valid (lane_valid),
++        .fwd_clk    (fwd_clk)
++    );
++
++endmodule
+diff --git a/Lab_PHY_CRC_starter/phy_rx.v b/Lab_PHY_CRC_starter/phy_rx.v
+new file mode 100755
+index 0000000..e455bd2
+--- /dev/null
++++ b/Lab_PHY_CRC_starter/phy_rx.v
+@@ -0,0 +1,67 @@
++// ============================================================================
++// phy_rx.v  --  Simple forwarded-clock parallel PHY: RECEIVE side
++//
++// Teaching example for the two-chiplet RISC-V course project.
++//
++// What it does:
++//   * Uses the clock that arrives with the data (fwd_clk) to sample the lanes.
++//   * Samples on the FALLING edge of fwd_clk. The transmitter changes the data
++//     on the rising edge, so the falling edge is in the middle of each bit:
++//     the safest moment to read it.
++//   * Collects BEATS beats and joins them back into one whole packet.
++//   * Pulses pkt_valid for one cycle when a full packet has arrived.
++//
++// Simplifications (to be improved in the project):
++//   * No deskew: assumes all lanes arrive at the same time.
++//   * pkt_valid / pkt_data are in the fwd_clk domain. Before the link layer
++//     uses them on the receiving chip's own clock, they must cross clock
++//     domains, normally through an asynchronous FIFO.
++// ============================================================================
++module phy_rx #(
++    parameter LANES = 16,
++    parameter PKT_W = 112,
++    parameter BEATS = PKT_W / LANES
++)(
++    input  wire             fwd_clk,    // clock forwarded from the other chip
++    input  wire             rst_n,      // active-low reset
++
++    // ---- from the pads / wires between the chips ----
++    input  wire [LANES-1:0] lane_data,
++    input  wire             lane_valid,
++
++    // ---- to the link layer ----
++    output reg  [PKT_W-1:0] pkt_data,   // whole packet, rebuilt
++    output reg              pkt_valid   // 1-cycle pulse: a full packet arrived
++);
++
++    reg [PKT_W-1:0]           shift;    // beats collected so far
++    reg [$clog2(BEATS)-1:0]   beat;     // which beat we expect next (0..BEATS-1)
++
++    // New beats enter at the top and move down. After BEATS beats,
++    // beat 0 sits in the lowest bits, matching how phy_tx cut the packet.
++    wire [PKT_W-1:0] next_shift = {lane_data, shift[PKT_W-1:LANES]};
++
++    always @(negedge fwd_clk or negedge rst_n) begin
++        if (!rst_n) begin
++            shift     <= {PKT_W{1'b0}};
++            beat      <= 0;
++            pkt_data  <= {PKT_W{1'b0}};
++            pkt_valid <= 1'b0;
++        end
++        else begin
++            pkt_valid <= 1'b0;                  // default: no new packet
++            if (lane_valid) begin
++                shift <= next_shift;
++                if (beat == BEATS - 1) begin    // last beat of the packet
++                    pkt_data  <= next_shift;
++                    pkt_valid <= 1'b1;
++                    beat      <= 0;
++                end
++                else begin
++                    beat <= beat + 1;
++                end
++            end
++        end
++    end
++
++endmodule
+diff --git a/Lab_PHY_CRC_starter/phy_tx.v b/Lab_PHY_CRC_starter/phy_tx.v
+new file mode 100755
+index 0000000..a475d27
+--- /dev/null
++++ b/Lab_PHY_CRC_starter/phy_tx.v
+@@ -0,0 +1,74 @@
++// ============================================================================
++// phy_tx.v  --  Simple forwarded-clock parallel PHY: TRANSMIT side
++//
++// Teaching example for the two-chiplet RISC-V course project.
++//
++// What it does:
++//   * Takes one whole packet (PKT_W bits) from the link layer.
++//   * Cuts it into BEATS pieces of LANES bits ("beats").
++//   * Sends one beat per clock cycle on the lane wires, lowest bits first.
++//   * Raises lane_valid while a packet is on the wires.
++//   * Sends its own clock out on fwd_clk so the receiver knows when to sample.
++//
++// Example sizes: 112-bit packet / 16 lanes = 7 beats (7 clock cycles).
++//
++// Simplifications (to be improved in the project):
++//   * fwd_clk is just clk. On a real chip it leaves through a clock output pad.
++//   * No deskew training, no DDR (one beat per clock edge only).
++// ============================================================================
++module phy_tx #(
++    parameter LANES = 16,               // number of data wires
++    parameter PKT_W = 112,              // packet width in bits
++    parameter BEATS = PKT_W / LANES     // clock cycles per packet (must divide exactly)
++)(
++    input  wire             clk,
++    input  wire             rst_n,      // active-low reset
++
++    // ---- from the link layer (valid/ready handshake) ----
++    input  wire [PKT_W-1:0] pkt_data,   // whole packet: header, data, CRC
++    input  wire             pkt_valid,  // link layer has a packet to send
++    output wire             pkt_ready,  // PHY can accept a packet this cycle
++
++    // ---- to the pads / wires between the chips ----
++    output reg  [LANES-1:0] lane_data,  // one beat of the packet
++    output reg              lane_valid, // 1 while packet beats are on the wires
++    output wire             fwd_clk     // forwarded clock
++);
++
++    reg [PKT_W-1:0]             shift;  // remaining beats still to send
++    reg [$clog2(BEATS+1)-1:0]   count;  // how many beats are still left
++
++    wire busy = (count != 0);
++
++    assign pkt_ready = !busy;           // accept a new packet only when idle
++    assign fwd_clk   = clk;             // send our clock with the data
++
++    always @(posedge clk or negedge rst_n) begin
++        if (!rst_n) begin
++            shift      <= {PKT_W{1'b0}};
++            count      <= 0;
++            lane_data  <= {LANES{1'b0}};
++            lane_valid <= 1'b0;
++        end
++        else if (!busy && pkt_valid) begin
++            // New packet: send beat 0 now, keep the rest in the shift register
++            lane_data  <= pkt_data[LANES-1:0];
++            shift      <= pkt_data >> LANES;
++            lane_valid <= 1'b1;
++            count      <= BEATS - 1;
++        end
++        else if (busy) begin
++            // Send the next beat
++            lane_data  <= shift[LANES-1:0];
++            shift      <= shift >> LANES;
++            lane_valid <= 1'b1;
++            count      <= count - 1;
++        end
++        else begin
++            // Idle: nothing on the wires
++            lane_data  <= {LANES{1'b0}};
++            lane_valid <= 1'b0;
++        end
++    end
++
++endmodule
+diff --git a/Lab_PHY_CRC_starter/tb_crc8.v b/Lab_PHY_CRC_starter/tb_crc8.v
+new file mode 100755
+index 0000000..c4c82e6
+--- /dev/null
++++ b/Lab_PHY_CRC_starter/tb_crc8.v
+@@ -0,0 +1,40 @@
++// ============================================================================
++// tb_crc8.v  --  Test 1: does crc8 give the right answers?
++//
++//   iverilog -g2005 -o tb_crc8 tb_crc8.v crc8.v && vvp tb_crc8
++// ============================================================================
++`timescale 1ns/1ps
++module tb_crc8;
++
++    reg  [103:0] data;
++    wire [7:0]   crc;
++    integer      errors = 0;
++
++    crc8 #(.W(104)) dut (.data(data), .crc(crc));
++
++    task check(input [103:0] d, input [7:0] expected);
++        begin
++            data = d;
++            #1;                                     // let the logic settle
++            if (crc === expected)
++                $display("OK    data = %h   crc = %h", d, crc);
++            else begin
++                $display("WRONG data = %h   crc = %h   expected %h", d, crc, expected);
++                errors = errors + 1;
++            end
++        end
++    endtask
++
++    initial begin
++        check(104'h0,                              8'h00);
++        check(104'h1,                              8'h07);
++        check(104'h25_10000040_DEADBEEFCAFEF00D,   8'h92);
++        check(104'h16_10000048_0000000000000000,   8'h1E);
++        check(104'h27_10000050_0123456789ABCDEF,   8'h51);
++
++        if (errors == 0) $display("PASS: crc8 is correct");
++        else             $display("FAIL: %0d wrong answers", errors);
++        $finish;
++    end
++
++endmodule
+diff --git a/Lab_PHY_CRC_starter/tb_link.v b/Lab_PHY_CRC_starter/tb_link.v
+new file mode 100755
+index 0000000..5167d98
+--- /dev/null
++++ b/Lab_PHY_CRC_starter/tb_link.v
+@@ -0,0 +1,123 @@
++// ============================================================================
++// tb_link.v  --  Test 2: the whole link, with one damaged packet
++//
++//   link_tx  ->  wires (one bit can be flipped here)  ->  link_rx
++//
++// Sends three packets. Packet 2 is damaged on the way: one bit on lane
++// ERR_LANE is flipped during beat ERR_BEAT. The receiver must accept
++// packets 0 and 1 (crc_ok = 1) and catch packet 2 (crc_ok = 0).
++//
++//   iverilog -g2005 -o tb_link tb_link.v link_tx.v link_rx.v crc8.v phy_tx.v phy_rx.v
++//   vvp tb_link
++// ============================================================================
++`timescale 1ns/1ps
++module tb_link;
++
++    localparam LANES    = 16;               // try 8 or 28 as well
++    localparam BEATS    = 112 / LANES;
++    localparam ERR_PKT  = 2;                // which packet to damage
++    localparam ERR_BEAT = 2;                // which beat of that packet
++    localparam ERR_LANE = 3;                // which lane (wire)
++
++    reg clk = 1'b0;
++    reg rst_n = 1'b0;
++    always #5 clk = ~clk;                   // 100 MHz
++
++    // ---- transmit side inputs ----
++    reg  [3:0]  t_type = 0, t_seq = 0;
++    reg  [31:0] t_addr = 0;
++    reg  [63:0] t_data = 0;
++    reg         t_send = 0;
++    wire        t_ready;
++
++    // ---- the wires between the chips ----
++    wire [LANES-1:0] tx_lanes, rx_lanes;
++    wire             lane_valid, fwd_clk;
++
++    // ---- receive side outputs ----
++    wire [3:0]  r_type, r_seq;
++    wire [31:0] r_addr;
++    wire [63:0] r_data;
++    wire        r_valid, r_crc_ok;
++
++    link_tx #(.LANES(LANES)) u_tx (
++        .clk(clk), .rst_n(rst_n),
++        .pkt_type(t_type), .seq(t_seq), .addr(t_addr), .data(t_data),
++        .send(t_send), .ready(t_ready),
++        .lane_data(tx_lanes), .lane_valid(lane_valid), .fwd_clk(fwd_clk));
++
++    // ---- error injection: flip one bit of one beat ----
++    // beats_seen counts the beats the receiver has already sampled.
++    integer beats_seen = 0;
++    always @(negedge fwd_clk)
++        if (lane_valid) beats_seen <= beats_seen + 1;
++
++    wire hit = lane_valid && (beats_seen == ERR_PKT * BEATS + ERR_BEAT);
++    assign rx_lanes = hit ? (tx_lanes ^ ({{(LANES-1){1'b0}}, 1'b1} << ERR_LANE))
++                          : tx_lanes;
++
++    link_rx #(.LANES(LANES)) u_rx (
++        .fwd_clk(fwd_clk), .rst_n(rst_n),
++        .lane_data(rx_lanes), .lane_valid(lane_valid),
++        .pkt_type(r_type), .seq(r_seq), .addr(r_addr), .data(r_data),
++        .pkt_valid(r_valid), .crc_ok(r_crc_ok));
++
++    // ---- what we expect to receive ----
++    reg [103:0] exp_payload [0:2];
++    reg         exp_ok      [0:2];
++    integer got = 0, errors = 0;
++
++    always @(posedge clk) begin
++        if (r_valid) begin
++            $display("packet %0d: type=%h seq=%h addr=%h data=%h  crc_ok=%b (expected %b)",
++                     got, r_type, r_seq, r_addr, r_data, r_crc_ok, exp_ok[got]);
++            if (r_crc_ok !== exp_ok[got]) begin
++                $display("   ^ WRONG: crc_ok should be %b", exp_ok[got]);
++                errors = errors + 1;
++            end
++            else if (exp_ok[got] && ({r_type, r_seq, r_addr, r_data} !== exp_payload[got])) begin
++                $display("   ^ WRONG: fields do not match what was sent");
++                errors = errors + 1;
++            end
++            else if (!r_crc_ok)
++                $display("   ^ damaged packet caught by the CRC");
++            got = got + 1;
++        end
++    end
++
++    // ---- send one packet with the send/ready handshake ----
++    task send_pkt(input [3:0] ty, input [3:0] sq, input [31:0] ad, input [63:0] da);
++        begin
++            @(negedge clk);
++            while (!t_ready) @(negedge clk);
++            t_type = ty; t_seq = sq; t_addr = ad; t_data = da;
++            t_send = 1'b1;
++            @(negedge clk);
++            t_send = 1'b0;
++        end
++    endtask
++
++    initial begin
++        exp_payload[0] = {4'h2, 4'h5, 32'h1000_0040, 64'hDEAD_BEEF_CAFE_F00D}; exp_ok[0] = 1'b1;
++        exp_payload[1] = {4'h1, 4'h6, 32'h1000_0048, 64'h0};                   exp_ok[1] = 1'b1;
++        exp_payload[2] = {4'h2, 4'h7, 32'h1000_0050, 64'h0123_4567_89AB_CDEF}; exp_ok[2] = 1'b0;
++
++        $dumpfile("tb_link.vcd");          // waveform for GTKWave
++        $dumpvars(0, tb_link);
++
++        #22 rst_n = 1'b1;
++
++        send_pkt(4'h2, 4'h5, 32'h1000_0040, 64'hDEAD_BEEF_CAFE_F00D);   // WRITE
++        send_pkt(4'h1, 4'h6, 32'h1000_0048, 64'h0);                     // READ
++        send_pkt(4'h2, 4'h7, 32'h1000_0050, 64'h0123_4567_89AB_CDEF);   // WRITE (damaged)
++
++        repeat (3 * BEATS + 10) @(posedge clk);
++
++        if (got == 3 && errors == 0)
++            $display("PASS: good packets accepted, damaged packet caught");
++        else
++            $display("FAIL: received %0d packets, %0d problems", got, errors);
++        $finish;
++    end
++
++endmodule
+diff --git a/Lab_PHY_CRC_starter/test_crc.sh b/Lab_PHY_CRC_starter/test_crc.sh
+new file mode 100755
+index 0000000..f558deb
+--- /dev/null
++++ b/Lab_PHY_CRC_starter/test_crc.sh
+@@ -0,0 +1,4 @@
++#!/bin/sh
++# Test 1: the CRC-8 block on its own
++verilator --binary --timing -Wno-fatal --Mdir obj_crc --top-module tb_crc8 tb_crc8.v crc8.v > build_crc.log 2>&1 || { cat build_crc.log; echo "BUILD FAILED (see errors above)"; exit 1; }
++./obj_crc/Vtb_crc8
+diff --git a/Lab_PHY_CRC_starter/test_link.sh b/Lab_PHY_CRC_starter/test_link.sh
+new file mode 100755
+index 0000000..9946c77
+--- /dev/null
++++ b/Lab_PHY_CRC_starter/test_link.sh
+@@ -0,0 +1,4 @@
++#!/bin/sh
++# Test 2: the whole link, with one damaged packet (also writes tb_link.vcd)
++verilator --binary --timing --trace -Wno-fatal --Mdir obj_link --top-module tb_link tb_link.v link_tx.v link_rx.v crc8.v phy_tx.v phy_rx.v > build_link.log 2>&1 || { cat build_link.log; echo "BUILD FAILED (see errors above)"; exit 1; }
++./obj_link/Vtb_link
+-- 
+2.53.0
+
