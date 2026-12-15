@@ -32,11 +32,11 @@ module crc8 #(
             // 3. if fb is 1, XOR crc with the generator 8'h07
             // ============================================================
                               // <-- replace these placeholder lines
-            fb = crc[7] ^ i
-            crc = {crc[6:0] , 1'b0}
-            if (fb == 1'b1)
-                crc = crc ^ 8'h07
-
+            fb = crc[7] ^ data[i];
+            crc = {crc[6:0], 1'b0};
+            case (fb)
+                1'b1: crc = crc ^ 8'h07;
+            endcase
 
         end
     end
