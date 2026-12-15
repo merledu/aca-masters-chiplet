@@ -27,16 +27,16 @@ module crc8 #(
         for (i = W-1; i >= 0; i = i - 1) begin
             // ===================== TODO 1 (3 steps) =====================
             // 1. fb  = (top bit of crc) XOR (data bit number i)
-              fb=crc[7]^data[i];
+              fb=crc[7] ^ data[i];
             // 2. crc = crc shifted left by one, with a 0 coming in at the bottom
             //          hint: use concatenation {crc[6:0], 1'b0}
 
-              crc={crc[6:0],1'b0};
+              crc = {crc[6:0], 1'b0};
             // 3. if fb is 1, XOR crc with the generator 8'h07
             if(fb)
-              crc=crc^8'h07;
-         //   fb = 1'b0;
-                  // <-- replace these placeholder lines
+              crc=crc ^ 8'h07;
+         
+                
         end
     end
 
