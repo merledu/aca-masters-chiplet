@@ -47,8 +47,8 @@ module link_tx #(
 
     // Step 3: the packet is the payload followed by its CRC
     // TODO 3: the packet is the payload followed by the crc (crc in the lowest 8 bits)
-    assign packet = 112'b0;             // <-- replace
-
+   // assign packet = 112'b0;             // <-- replace
+	assign packet = {payload, crc};
     // Step 4: send it with the PHY
     phy_tx #(.LANES(LANES), .PKT_W(112)) u_phy (
         .clk        (clk),
