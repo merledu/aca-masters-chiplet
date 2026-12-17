@@ -4,13 +4,13 @@
 
 
 ## Goal
-send packets from link_tx to link_rx over the lanes and make the receiver catch a damaged packet using CRC-8
+send packets from link_tx to link_rx over the lanes and make the receiver detect a damaged packet using CRC-8
 
 
 ## Files 
  - crc8.v - CRC-8 calculator.
  - link_tx.v - Packet transmitter. 
- - link_rx.v - Packet recever.
+ - link_rx.v - Packet receiver.
  - tb_crc8.v and tb_link.v - Testbenches.
  - 'phy_tx.v' - Provided PHY transmitter module.
  - 'phy_rx.v' - Provided PHY receiver module.
