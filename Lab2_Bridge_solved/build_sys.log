@@ -1,0 +1,24 @@
+%Warning-WIDTHEXPAND: phy_rx.v:55:26: Operator EQ expects 32 or 7 bits on the LHS, but LHS's VARREF 'beat' generates 3 bits.
+                                    : ... note: In instance 'tb_system.u_memory.u_rx.u_phy'
+   55 |                 if (beat == BEATS - 1) begin     
+      |                          ^~
+                      ... For warning description see https://verilator.org/warn/WIDTHEXPAND?v=5.032
+                      ... Use "/* verilator lint_off WIDTHEXPAND */" and lint_on around source to disable this message.
+%Warning-WIDTHTRUNC: phy_tx.v:58:24: Operator ASSIGNDLY expects 3 bits on the Assign RHS, but Assign RHS's SUB generates 32 or 7 bits.
+                                   : ... note: In instance 'tb_system.u_memory.u_tx.u_phy'
+   58 |             count      <= BEATS - 1;
+      |                        ^~
+make: Entering directory '/home/ammar/Downloads/Lab2_Bridge_solved/obj_sys'
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=1 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=1 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated.o /usr/share/verilator/include/verilated.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=1 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=1 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated_vcd_c.o /usr/share/verilator/include/verilated_vcd_c.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=1 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=1 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated_timing.o /usr/share/verilator/include/verilated_timing.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=1 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=1 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated_threads.o /usr/share/verilator/include/verilated_threads.cpp
+python3 /usr/share/verilator/bin/verilator_includer -DVL_INCLUDE_OPT=include Vtb_system.cpp Vtb_system___024root__DepSet_h5eccbde0__0.cpp Vtb_system___024root__DepSet_he1b9419c__0.cpp Vtb_system__main.cpp Vtb_system__Trace__0.cpp Vtb_system___024root__Slow.cpp Vtb_system___024root__DepSet_h5eccbde0__0__Slow.cpp Vtb_system___024root__DepSet_he1b9419c__0__Slow.cpp Vtb_system__Syms.cpp Vtb_system__Trace__0__Slow.cpp Vtb_system__TraceDecls__0__Slow.cpp > Vtb_system__ALL.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=1 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=1 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -c -o Vtb_system__ALL.o Vtb_system__ALL.cpp
+echo "" > Vtb_system__ALL.verilator_deplist.tmp
+g++    verilated.o verilated_vcd_c.o verilated_timing.o verilated_threads.o Vtb_system__ALL.a    -pthread -lpthread -latomic   -o Vtb_system
+rm Vtb_system__ALL.verilator_deplist.tmp
+make: Leaving directory '/home/ammar/Downloads/Lab2_Bridge_solved/obj_sys'
+- V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
+- Verilator: Built from 0.262 MB sources in 12 modules, into 0.192 MB in 11 C++ files needing 0.000 MB
+- Verilator: Walltime 17.672 s (elab=0.004, cvt=0.029, bld=17.599); cpu 0.049 s on 1 threads; alloced 9.625 MB
