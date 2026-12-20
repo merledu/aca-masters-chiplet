@@ -73,7 +73,7 @@ module cpu_bridge (
                           seq_q <= seq_q + 4'd1;
                           state <= WAIT;
                       end
-                WAIT: if (rx_valid && 1'b0) begin   	// TODO 3: a GOOD reply: replace 1'b0 with ___
+                WAIT: if (rx_valid && rx_crc_ok) begin   	// TODO 3: a GOOD reply: replace 1'b0 with ___
                           rdata_q <= rx_data;
                           state   <= DONE;
                       end
@@ -85,7 +85,7 @@ module cpu_bridge (
     // ---- outputs: plain wires that follow the state ----
     // TODO 4: a write sends a WRITE packet, a read sends a READ packet. Fill in:
     //   assign tx_type = we_q ? ___ : ___;
-    assign tx_type    = 4'd0;              // <-- placeholder: replace me
+    assign tx_type    = we_q ? WRITE : READ;           // <-- placeholder: replace me
     assign tx_seq     = seq_q;
     assign tx_addr    = addr_q;
     assign tx_data    = wdata_q;
@@ -93,7 +93,7 @@ module cpu_bridge (
 
     // TODO 5: the core may go on in one state only. Fill in:
     //   assign core_ready = (state == ___);
-    assign core_ready = 1'b0;              // <-- placeholder: replace me
+    assign core_ready = (state == DONE);              // <-- placeholder: replace me
     assign core_rdata = rdata_q;
 
 endmodule
