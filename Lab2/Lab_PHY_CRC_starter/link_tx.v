@@ -34,7 +34,7 @@ module link_tx #(
 
     // Step 1: join the fields into the payload
     // TODO 2: join pkt_type, seq, addr and data (in that order) with { , , , }
-    assign payload = 104'b0;            // <-- replace
+    assign payload = {pkt_type, seq, addr , data};            // <-- replace
 
     // Step 2: compute the CRC of the payload
     crc8 #(.W(104)) u_crc (
@@ -44,7 +44,7 @@ module link_tx #(
 
     // Step 3: the packet is the payload followed by its CRC
     // TODO 3: the packet is the payload followed by the crc (crc in the lowest 8 bits)
-    assign packet = 112'b0;             // <-- replace
+    assign packet = {payload,crc};             // <-- replace
 
     // Step 4: send it with the PHY
     phy_tx #(.LANES(LANES), .PKT_W(112)) u_phy (

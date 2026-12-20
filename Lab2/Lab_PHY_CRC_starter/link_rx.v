@@ -40,17 +40,17 @@ module link_rx #(
 
     // Step 2: recompute the CRC over the received payload
     crc8 #(.W(104)) u_crc (
-        .data (104'b0),                 // TODO 4: give it the received payload (which bits of packet?)
+        .data (packet[111:8]),                 // TODO 4: give it the received payload (which bits of packet?)
         .crc  (crc_calc)
     );
 
     // Step 3: compare with the CRC that arrived
     // TODO 5: crc_ok is 1 when crc_calc equals the CRC that arrived (which bits?)
-    assign crc_ok = 1'b0;               // <-- replace
+    assign crc_ok = (crc_calc == packet[7:0]);               // <-- replace
 
     // Step 4: split the payload back into its fields
     // TODO 6: split the payload back into pkt_type, seq, addr, data
     //         hint: a concatenation can be on the LEFT side of assign too
-    assign {pkt_type, seq, addr, data} = 104'b0;   // <-- replace
+    assign {pkt_type, seq, addr, data} = packet[111:8];   // <-- replace
 
 endmodule
