@@ -69,12 +69,11 @@ module cpu_bridge (
                           wdata_q <= core_wdata;
                           state   <= SEND;   // TODO 1: which state comes next? replace IDLE with ___
                       end
-                SEND: if (2'b0) begin         // TODO 2: go on when the link is ready: replace 1'b0 with ___            // link took the packet
+                SEND: if (tx_ready) begin         // TODO 2: go on when the link is ready: replace 1'b0 with ___            // link took the packet
                           seq_q <= seq_q + 4'd1;
                           state <= WAIT;
                       end
-                WAIT: if (rx_valid && 1'b0) begin   
-	   	// TODO 3: a GOOD reply: replace 1'b0 with ___
+                WAIT: if (rx_valid && 1'b0) begin   	// TODO 3: a GOOD reply: replace 1'b0 with ___
                           rdata_q <= rx_data;
                           state   <= DONE;
                       end
