@@ -85,7 +85,7 @@ module cpu_bridge (
     // ---- outputs: plain wires that follow the state ----
     // TODO 4: a write sends a WRITE packet, a read sends a READ packet. Fill in:
     //   assign tx_type = we_q ? WRITE : READ;
-    assign tx_type    = 4'd0;              // <-- placeholder: replace me
+    assign tx_type    = we_q ? WRITE : READ;              // <-- placeholder: replace me
     assign tx_seq     = seq_q;
     assign tx_addr    = addr_q;
     assign tx_data    = wdata_q;
