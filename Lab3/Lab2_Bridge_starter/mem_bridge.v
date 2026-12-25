@@ -75,16 +75,16 @@ module mem_bridge (
     assign sram_en    = (state == ACCESS);
     // TODO 6: write to the SRAM only for a WRITE request. Fill in:
     //   assign sram_we = (type_q == ___);
-    assign sram_we    = 1'b0;              // <-- placeholder: replace me
+    assign sram_we    = (type_q == WRITE);              // <-- placeholder: replace me
     // TODO 7: the word index is address bits 8 down to 3. Fill in:
     //   assign sram_idx = addr_q[___:___];
-    assign sram_idx   = 6'd0;              // <-- placeholder: replace me
+    assign sram_idx   = addr_q[8:3];             // <-- placeholder: replace me
     assign sram_wdata = data_q;
 
     // ---- reply packet ----
     // TODO 8: reply to a WRITE with WRITE_ACK, to a READ with READ_DATA. Fill in:
     //   assign tx_type = (type_q == WRITE) ? ___ : ___;
-    assign tx_type = 4'd0;                 // <-- placeholder: replace me
+    assign tx_type = (type_q == WRITE) ? WRITE_ACK : READ_DATA;                 // <-- placeholder: replace me
     assign tx_seq  = seq_q;                    // same number as the request
     assign tx_addr = addr_q;
     assign tx_data = (type_q == WRITE) ? 64'h0 : sram_rdata;
