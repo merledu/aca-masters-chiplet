@@ -1,0 +1,41 @@
+     45 ns  compute sends     type=2 seq=0 addr=10000040
+    115 ns  memory receives   type=2 seq=0 crc_ok=1              
+    135 ns  memory replies    type=4 seq=0        
+    205 ns  compute receives  type=4 seq=0 crc_ok=1              
+WRITE addr=10000040 data=deadbeefcafef00d   done after 18 cycles
+    235 ns  compute sends     type=2 seq=1 addr=10000048
+    305 ns  memory receives   type=2 seq=1 crc_ok=0   <-- DAMAGED
+    315 ns  memory replies    type=5 seq=0   (NAK)
+    385 ns  compute receives  type=5 seq=0 crc_ok=1              
+    390 ns  RETRY #1: sending the same packet again
+    395 ns  compute sends     type=2 seq=1 addr=10000048
+    465 ns  memory receives   type=2 seq=1 crc_ok=1              
+    485 ns  memory replies    type=4 seq=1        
+    555 ns  compute receives  type=4 seq=1 crc_ok=1              
+WRITE addr=10000048 data=0123456789abcdef   done after 34 cycles
+    585 ns  compute sends     type=1 seq=2 addr=10000040
+    655 ns  memory receives   type=1 seq=2 crc_ok=1              
+    675 ns  memory replies    type=3 seq=2        
+    745 ns  compute receives  type=3 seq=2 crc_ok=0   <-- DAMAGED
+   1000 ns  RETRY #2: sending the same packet again
+   1005 ns  compute sends     type=1 seq=2 addr=10000040
+   1075 ns  memory receives   type=1 seq=2 crc_ok=1              
+   1095 ns  memory replies    type=3 seq=2        
+   1165 ns  compute receives  type=3 seq=2 crc_ok=1              
+READ  addr=10000040 data=deadbeefcafef00d   done after 60 cycles  (expected deadbeefcafef00d)
+   1195 ns  compute sends     type=1 seq=3 addr=10000048
+   1265 ns  memory receives   type=1 seq=3 crc_ok=1              
+   1285 ns  memory replies    type=3 seq=3        
+   1355 ns  compute receives  type=3 seq=3 crc_ok=1              
+READ  addr=10000048 data=0123456789abcdef   done after 18 cycles  (expected 0123456789abcdef)
+   1385 ns  compute sends     type=1 seq=4 addr=10000050
+   1455 ns  memory receives   type=1 seq=4 crc_ok=1              
+   1475 ns  memory replies    type=3 seq=4        
+   1545 ns  compute receives  type=3 seq=4 crc_ok=1              
+READ  addr=10000050 data=0000000000000000   done after 18 cycles  (expected 0000000000000000)
+retries: 2 (expected 2)   NAKs: 1 (expected 1)
+PASS: two damaged packets, and every access still finished correctly
+- tb_system.v:143: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.032 2025-01-01
+- Verilator: $finish at 2us; walltime 0.003 s; speed 530.771 us/s
+- Verilator: cpu 0.003 s on 1 threads; alloced 25 MB
