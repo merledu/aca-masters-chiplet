@@ -59,8 +59,8 @@ module cpu_bridge #(
 
     // A reply we can accept: good CRC, the right kind, and OUR sequence number
     wire good_reply = rx_valid && rx_crc_ok &&
-                      (rx_type == READ_DATA || rx_type == WRITE_ACK) &&
-                      1'b0;   // TODO 1: the reply must carry OUR number. Replace 1'b0 with: (rx_seq == ___)
+                      (rx_type == READ_DATA || rx_type == WRITE_ACK) && (rx_seq == seq_q);
+                         // TODO 1: the reply must carry OUR number. Replace 1'b0 with: (rx_seq == ___)
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -91,14 +91,14 @@ module cpu_bridge #(
                           end
                           // TODO 2: on a good NAK packet, send again. Write this line, filling the ___ :
                           //   else if (rx_valid && rx_crc_ok && rx_type == ___) state <= ___;
-                          else if (1'b0) state <= SEND;                 // <-- placeholder: replace me
+                          else if (rx_valid && rx_crc_ok && rx_type == NAK) state <= SEND;                 // <-- placeholder: replace me
                           // TODO 3: waited too long, send again. Write this line, filling the ___ :
                           //   else if (timer == ___) state <= SEND;
-                          else if (1'b0) state <= SEND;                 // <-- placeholder: replace me
+                          else if (timer == TIMEOUT) state <= SEND;                 // <-- placeholder: replace me
                       end
                 DONE: begin
                           // TODO 4: the next access gets the next number. Fill in:  seq_q <= seq_q + 4'd___;
-                          seq_q <= seq_q;              // <-- placeholder: replace me
+                          seq_q <= seq_q + 4'd1;              // <-- placeholder: replace me
                           state <= IDLE;
                       end
             endcase

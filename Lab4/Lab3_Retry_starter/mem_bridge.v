@@ -67,7 +67,7 @@ module mem_bridge (
                         end
                         // TODO 5: a DAMAGED request goes to NAK_S. Fill in:
                         //   else if (rx_valid && ___) state <= NAK_S;
-                        else if (1'b0) state <= NAK_S;          // <-- placeholder: replace me
+                        else if (rx_valid && rx_crc_ok && rx_type == NAK) state <= NAK_S;          // <-- placeholder: replace me
                 ACCESS: state <= REPLY;
                 REPLY:  if (tx_ready) state <= IDLE;
                 NAK_S:  if (tx_ready) state <= IDLE;
@@ -83,13 +83,13 @@ module mem_bridge (
 
     // ---- reply packet: WRITE_ACK / READ_DATA, or NAK ----
     // TODO 6: in the NAK_S state the packet type is NAK. Replace 4'd0 with ___
-    assign tx_type = (state == NAK_S)   ? 4'd0 :
+    assign tx_type = (state == NAK_S)   ? NAK :
                      (type_q == WRITE)  ? WRITE_ACK : READ_DATA;
     assign tx_seq  = (state == NAK_S) ? 4'h0 : seq_q;
     assign tx_addr = (state == NAK_S) ? 32'h0 : addr_q;
     assign tx_data = (state == NAK_S || type_q == WRITE) ? 64'h0 : sram_rdata;
     // TODO 7: send a packet in REPLY and also in one more state. Fill in:
     //   assign tx_send = (state == REPLY) || (state == ___);
-    assign tx_send = (state == REPLY);     // <-- placeholder: replace me
+    assign tx_send = (state == REPLY) || (state == NAK_S);     // <-- placeholder: replace me
 
 endmodule
